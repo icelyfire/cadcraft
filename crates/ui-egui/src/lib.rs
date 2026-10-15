@@ -146,6 +146,10 @@ pub struct UiState {
     pub last_lisp_dir: Option<String>,
     /// The folder the Command Aliases dialog last imported a `.pgp` file from.
     pub last_pgp_dir: Option<String>,
+    /// MCP server TCP port; `None` means the built-in MCP server is disabled.
+    /// Takes effect on the next launch after the setting is changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_port: Option<u16>,
 }
 
 /// A DXF/DWG file version (2000 … 2018).
@@ -225,6 +229,7 @@ impl Default for UiState {
             recent_files: Vec::new(),
             last_lisp_dir: None,
             last_pgp_dir: None,
+            mcp_port: None,
         }
     }
 }

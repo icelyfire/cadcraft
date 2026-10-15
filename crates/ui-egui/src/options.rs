@@ -246,6 +246,7 @@ struct UiChanges {
     right_click_command: Option<CommandClick>,
     interface_scale: Option<f32>,
     check_updates_at_start: Option<bool>,
+    mcp_port: Option<Option<u16>>,
 }
 
 fn color_param(key: &str, v: &Value) -> Result<Option<Color32>, String> {
@@ -300,6 +301,13 @@ fn parse_ui(key: &str, v: &Value, c: &mut UiChanges) -> Result<bool, String> {
             c.right_click_command = Some(CommandClick::parse(text()?).ok_or("rightClickCommand must be menu, enter or menuWithOptions")?)
         }
         "checkUpdatesAtStart" => c.check_updates_at_start = Some(v.as_bool().ok_or("checkUpdatesAtStart must be true or false")?),
+        "mcpPort" => match v {
+            Value::Null => c.mcp_port = Some(None),
+            _ => {
+                let n = v.as_u64().filter(|n| (1024..=65535).contains(n)).ok_or("mcpPort must be a port number from 1024 to 65535, or null to disable")?;
+                c.mcp_port = Some(Some(n as u16));
+            }
+        },
         k if k.eq_ignore_ascii_case("SAVETIME") => {
             let max = cadcraft_engine::autosave::MAX_SAVETIME;
             let n = v
@@ -346,6 +354,7 @@ fn ui_json(app: &CadApp) -> Map<String, Value> {
     m.insert("rightClickEdit".into(), json!(o.right_click_edit.as_str()));
     m.insert("rightClickCommand".into(), json!(o.right_click_command.as_str()));
     m.insert("checkUpdatesAtStart".into(), json!(o.check_updates_at_start));
+    m.insert("mcpPort".into(), app.ui.mcp_port.map_or(Value::Null, |p| json!(p)));
     m
 }
 
@@ -426,6 +435,9 @@ fn run_json(app: &mut CadApp, params: &Value) -> Result<Value, String> {
     if let Some(b) = ui.check_updates_at_start {
         app.options.check_updates_at_start = b;
     }
+    if let Some(p) = ui.mcp_port {
+        app.ui.mcp_port = p;
+    }
     Ok(report(app))
 }
 
@@ -496,6 +508,7 @@ impl CadApp {
             "rightClickCommand": self.options.right_click_command.as_str(),
             "interfaceScale": self.options.interface_scale,
             "checkUpdatesAtStart": self.options.check_updates_at_start,
+            "mcpPort": self.ui.mcp_port,
         })
         .to_string()
     }
@@ -529,6 +542,7 @@ impl CadApp {
             "rightClickCommand",
             "interfaceScale",
             "checkUpdatesAtStart",
+            "mcpPort",
         ] {
             if let Some(value) = v.get(key) {
                 let _ = parse_ui(key, value, &mut c);
@@ -559,6 +573,9 @@ impl CadApp {
         }
         if let Some(b) = c.check_updates_at_start {
             self.options.check_updates_at_start = b;
+        }
+        if let Some(p) = c.mcp_port {
+            self.ui.mcp_port = p;
         }
     }
 }

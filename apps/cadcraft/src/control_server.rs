@@ -58,9 +58,14 @@ impl Default for Limits {
     }
 }
 
-/// Start the loopback server with a fresh session token and a bounded request queue.
-/// Binding or token-issuance failure returns a disconnected receiver.
-pub fn start(port: u16, ctx: egui::Context) -> Receiver<ControlRequest> {
+/// The request queue the control server (`--control`) and the built-in MCP server share.
+pub fn channel() -> (SyncSender<ControlRequest>, Receiver<ControlRequest>) {
+    sync_channel::<ControlRequest>(Limits::default().queue.max(1))
+}
+
+/// Start a loopback server on `port` with a fresh session token, its requests sent to `tx`.
+/// Binding or token-issuance failure is logged and starts nothing.
+pub fn start(port: u16, tx: SyncSender<ControlRequest>, ctx: egui::Context) {
     match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => {
             // Loopback TCP cannot tell local users apart, so issue an unguessable per-session
@@ -71,18 +76,16 @@ pub fn start(port: u16, ctx: egui::Context) -> Receiver<ControlRequest> {
                 Ok(t) => Arc::new(t),
                 Err(e) => {
                     log::error!("control server not started: could not write the control token: {e}");
-                    return sync_channel::<ControlRequest>(0).1;
+                    return;
                 }
             };
             if let Ok(path) = cadcraft_mcp::control_token::token_path(port) {
                 log::info!("control server listening on 127.0.0.1:{port} (token in {})", path.display());
             }
-            serve_listener(l, Limits::default(), ctx, token)
+            let limits = Limits::default();
+            std::thread::spawn(move || accept_loop(l, tx, ctx, limits, token));
         }
-        Err(e) => {
-            log::error!("control server failed to bind 127.0.0.1:{port}: {e}");
-            sync_channel::<ControlRequest>(0).1
-        }
+        Err(e) => log::error!("control server failed to bind 127.0.0.1:{port}: {e}"),
     }
 }
 
@@ -97,6 +100,7 @@ fn accepted<T>(incoming: impl Iterator<Item = std::io::Result<T>>, mut wait: imp
 }
 
 /// Accept connections on `listener` under `limits`; requests arrive on the returned receiver.
+#[cfg(test)]
 fn serve_listener(listener: TcpListener, limits: Limits, ctx: egui::Context, token: Arc<String>) -> Receiver<ControlRequest> {
     let (tx, rx) = sync_channel::<ControlRequest>(limits.queue.max(1));
     std::thread::spawn(move || accept_loop(listener, tx, ctx, limits, token));
