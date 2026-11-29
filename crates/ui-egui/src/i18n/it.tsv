@@ -1437,3 +1437,12 @@ menu	Modify	Edita
 	Block name:	Nome blocco:
 	Tag: {tag}	Etichetta: {tag}
 	Values typed at the command line work too	Anche i valori digitati nella riga di comando vengono accettati
+	Automation	Automazione
+	MCP Server	Server MCP
+	Enable MCP server	Attiva il server MCP
+	Port	Porta
+	Address	Indirizzo
+	Copy Config	Copia configurazione
+	Copies the MCP client config for Claude Code / claude_desktop_config.json	Copia la configurazione del client MCP per Claude Code / claude_desktop_config.json
+	Connect cadcraft-cli or other MCP clients to this port.	Collega cadcraft-cli o altri client MCP a questa porta.
+	Changes take effect on next launch.	Le modifiche hanno effetto al prossimo avvio.

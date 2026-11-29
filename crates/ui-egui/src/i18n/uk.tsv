@@ -1666,3 +1666,5 @@
 	Copies the MCP client config for Claude Code / claude_desktop_config.json	Копіює конфіг MCP-клієнта для Claude Code / claude_desktop_config.json
 	Connect cadcraft-cli or other MCP clients to this port.	Підключіть cadcraft-cli або інші MCP-клієнти до цього порту.
 	Changes take effect on next launch.	Зміни набирають чинності після наступного запуску.
+	MCP Server	Сервер MCP
+	Address	Адреса
