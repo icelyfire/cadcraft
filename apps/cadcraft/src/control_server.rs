@@ -48,20 +48,24 @@ impl Default for Limits {
     }
 }
 
-pub fn start(port: u16, ctx: egui::Context) -> Receiver<ControlRequest> {
+/// The request queue the control and MCP servers share: bounded like each connection's limits.
+pub fn channel() -> (SyncSender<ControlRequest>, Receiver<ControlRequest>) {
+    sync_channel::<ControlRequest>(Limits::default().queue.max(1))
+}
+
+pub fn start(port: u16, tx: SyncSender<ControlRequest>, ctx: egui::Context) {
     match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => {
             log::info!("control server listening on 127.0.0.1:{port}");
-            serve_listener(l, Limits::default(), ctx)
+            let limits = Limits::default();
+            std::thread::spawn(move || accept_loop(l, tx, ctx, limits));
         }
-        Err(e) => {
-            log::error!("control server failed to bind 127.0.0.1:{port}: {e}");
-            sync_channel::<ControlRequest>(0).1
-        }
+        Err(e) => log::error!("control server failed to bind 127.0.0.1:{port}: {e}"),
     }
 }
 
 /// Accept connections on `listener` under `limits`; requests arrive on the returned receiver.
+#[cfg(test)]
 fn serve_listener(listener: TcpListener, limits: Limits, ctx: egui::Context) -> Receiver<ControlRequest> {
     let (tx, rx) = sync_channel::<ControlRequest>(limits.queue.max(1));
     std::thread::spawn(move || accept_loop(listener, tx, ctx, limits));

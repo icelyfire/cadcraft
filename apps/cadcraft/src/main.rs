@@ -349,7 +349,7 @@ fn main() -> eframe::Result {
             // Create the shared control-request channel. Both the JSON control server
             // (`--control PORT`) and the built-in MCP server share the same sender, so all
             // requests go through the same queue to the engine.
-            let (ctrl_tx, ctrl_rx) = std::sync::mpsc::channel::<cadcraft_ui_egui::ControlRequest>();
+            let (ctrl_tx, ctrl_rx) = control_server::channel();
             app = app.with_control(ctrl_rx);
 
             if let Some(port) = control_port {
