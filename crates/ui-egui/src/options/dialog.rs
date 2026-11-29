@@ -686,7 +686,7 @@ fn right_click_window(o: &super::UiOptions, ctx: &egui::Context, open: &mut bool
 }
 
 fn automation(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
-    heading(ui, "MCP Server");
+    heading(ui, crate::tl!("MCP Server"));
     ui.add_space(4.0);
 
     let mut enabled = app.ui.mcp_port.is_some();
