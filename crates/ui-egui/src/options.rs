@@ -304,7 +304,10 @@ fn parse_ui(key: &str, v: &Value, c: &mut UiChanges) -> Result<bool, String> {
         "mcpPort" => match v {
             Value::Null => c.mcp_port = Some(None),
             _ => {
-                let n = v.as_u64().filter(|n| (1024..=65535).contains(n)).ok_or("mcpPort must be a port number from 1024 to 65535, or null to disable")?;
+                let n = v
+                    .as_u64()
+                    .filter(|n| (1024..=65535).contains(n))
+                    .ok_or("mcpPort must be a port number from 1024 to 65535, or null to disable")?;
                 c.mcp_port = Some(Some(n as u16));
             }
         },
